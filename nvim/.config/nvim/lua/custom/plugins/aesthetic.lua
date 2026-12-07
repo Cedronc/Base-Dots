@@ -1,5 +1,14 @@
 return {
   -----------------------------------------------------------------------------
+  -- 📃 VimDoc Viewer 
+  -- https://github.com/OXY2DEV/helpview.nvim
+  -----------------------------------------------------------------------------
+    {
+        "OXY2DEV/helpview.nvim",
+        lazy = false
+    },
+
+  -----------------------------------------------------------------------------
   -- 🌀 Indent Scope (Animated Indent Lines)
   -- https://github.com/nvim-mini/mini.indentscope
   -----------------------------------------------------------------------------
@@ -23,6 +32,7 @@ return {
       vim.notify = require 'notify'
       require('notify').setup {
         background_colour = '#000000',
+
       }
     end,
   },

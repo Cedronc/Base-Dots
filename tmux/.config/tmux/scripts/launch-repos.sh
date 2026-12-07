@@ -145,7 +145,7 @@ launch_tmux() {
   if ! git -C "$repo_path" rev-parse --show-toplevel &>/dev/null; then
     tmux send-keys -t "$session_name:git" "opencode" Enter
   else
-    tmux send-keys -t "$session_name:git" "lazygit" Enter
+    tmux send-keys -t "$session_name:git" "git visual" Enter
   fi
 
   # Split horizontally → pane 2 at the bottom
@@ -171,7 +171,7 @@ launch_tmux() {
 
   # ── Window 3: "nvim" — nvim ───────────────────
   tmux new-window -t "$session_name" -n "nvim" -c "$repo_path"
-  tmux send-keys -t "$session_name:nvim" "nvim" Enter
+  # tmux send-keys -t "$session_name:nvim" "nvim" Enter
 
    # ── Status-bar cosmetics (scoped to this session, Gruvbox) ---
    # tmux set-option -t "$session_name" status-style         "bg=#282828,fg=#ebdbb2"
