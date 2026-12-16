@@ -31,7 +31,7 @@ jobs:
         env:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
         run: |
-          if [ -z "$MISTRAL_API_KEY" ]; then echo "MISTRAL_API_KEY secret not set — skipping review." && exit 0; fi
+          if [ -z "$MISTRAL_API_KEY" ] && [ ! -f "$HOME/.vibe/auth_mechanism.json" ]; then echo "No Mistral auth (neither MISTRAL_API_KEY secret nor a logged-in ~/.vibe) — skipping review." && exit 0; fi
           /home/runner/.local/bin/vibe --trust -p "You are a code reviewer. In the current working directory is a repository; the file review.diff contains exactly the changes that just landed on its main branch, and commits.txt lists the incoming commits. Review the changes for bugs, security issues, correctness, and readability. You may read any file in the repository for context, but do NOT modify anything and do NOT run shell commands. Produce a concise markdown code review: a one-line verdict, then findings grouped by severity (critical/major/minor/nitpick) referencing file and line, then a short summary. If the changes look good, say so briefly." --max-turns 15 --output text > review.md
           head -50 review.md
 
