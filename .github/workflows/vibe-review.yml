@@ -2,13 +2,19 @@ name: Vibe Code Review
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write
+  pull-requests: write
 
 jobs:
   vibe-review:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
     runs-on: [self-hosted, linux]
     timeout-minutes: 15
     steps:
@@ -19,13 +25,19 @@ jobs:
 
       - name: Generate diff of incoming changes
         run: |
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git rev-parse -q --verify "$BEFORE" >/dev/null 2>&1; then
-            if git rev-parse -q --verify HEAD^2 >/dev/null 2>&1; then BEFORE=$(git rev-parse HEAD^1); else BEFORE=$(git rev-parse HEAD~1); fi
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git fetch origin main
+            git diff origin/main...HEAD > review.diff
+            git log origin/main...HEAD --oneline > commits.txt
+          else
+            BEFORE="${{ github.event.before }}"
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git rev-parse -q --verify "$BEFORE" >/dev/null 2>&1; then
+              if git rev-parse -q --verify HEAD^2 >/dev/null 2>&1; then BEFORE=$(git rev-parse HEAD^1); else BEFORE=$(git rev-parse HEAD~1); fi
+            fi
+            git diff "$BEFORE" "$GITHUB_SHA" > review.diff
+            git log "$BEFORE".."$GITHUB_SHA" --oneline > commits.txt
           fi
-          git diff "$BEFORE" "$GITHUB_SHA" > review.diff
-          git log "$BEFORE".."$GITHUB_SHA" --oneline > commits.txt
-          echo "Reviewing $(git log "$BEFORE".."$GITHUB_SHA" --oneline | wc -l) commit(s):" && cat commits.txt
+          echo "Reviewing $(wc -l < commits.txt) commit(s):" && cat commits.txt
 
       - name: Run Vibe review
         env:
@@ -35,10 +47,15 @@ jobs:
           /home/runner/.local/bin/vibe --trust -p "You are a code reviewer. In the current working directory is a repository; the file review.diff contains exactly the changes that just landed on its main branch, and commits.txt lists the incoming commits. Review the changes for bugs, security issues, correctness, and readability. You may read any file in the repository for context, but do NOT modify anything and do NOT run shell commands. Produce a concise markdown code review: a one-line verdict, then findings grouped by severity (critical/major/minor/nitpick) referencing file and line, then a short summary. If the changes look good, say so briefly." --max-turns 15 --output text > review.md
           head -50 review.md
 
-      - name: Post review as commit comment
+      - name: Post review as comment
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           [ -s review.md ] || exit 0
           jq -Rs '{body: ("## 🤖 Vibe Code Review\n\n" + .)}' < review.md > payload.json
-          curl -sf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" -d @payload.json && echo "Review posted."
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            URL="https://api.github.com/repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/comments"
+          else
+            URL="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments"
+          fi
+          curl -sf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$URL" -d @payload.json && echo "Review posted."
