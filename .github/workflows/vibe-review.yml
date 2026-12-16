@@ -50,11 +50,12 @@ jobs:
       - name: Post review as comment
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           [ -s review.md ] || exit 0
           jq -Rs '{body: ("## 🤖 Vibe Code Review\n\n" + .)}' < review.md > payload.json
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            URL="https://api.github.com/repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/comments"
+            URL="https://api.github.com/repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
           else
             URL="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments"
           fi

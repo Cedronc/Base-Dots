@@ -15,10 +15,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - name: Validate PR title (conventional commits)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           npm install -g @commitlint/cli @commitlint/config-conventional
           echo "module.exports = { extends: ['@commitlint/config-conventional'] }" > commitlint.config.js
-          echo "${{ github.event.pull_request.title }}" | npx commitlint
+          echo "$PR_TITLE" | npx commitlint
 
   main-merge-naming:
     if: github.event_name != 'pull_request'

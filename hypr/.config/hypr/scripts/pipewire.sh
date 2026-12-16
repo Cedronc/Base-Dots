@@ -31,7 +31,7 @@ case "$1" in
     wpctl set-mute "$SOURCE" toggle
     ;;
   toggle-sink)
-    SINKS=($(get_all_sinks))
+    mapfile -t SINKS < <(get_all_sinks)
     COUNT=${#SINKS[@]}
 
     for i in "${!SINKS[@]}"; do
