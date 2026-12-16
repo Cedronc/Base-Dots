@@ -1,6 +1,6 @@
 name: Commit Checks
 
-on: [push]
+on: [push, workflow_dispatch]
 
 jobs:
   commit-checks:
