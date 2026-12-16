@@ -1,0 +1,16 @@
+name: Test self-hosted runner
+on:
+  push:
+    paths:
+      - '.github/workflows/test-selfhosted.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: [self-hosted, linux]
+    steps:
+      - name: Greet
+        run: echo "Hello from self-hosted runner on $(hostname)"
+      - name: System info
+        run: uname -a
+      - name: Docker check
+        run: docker --version
