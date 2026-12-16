@@ -1,0 +1,37 @@
+name: Self-Heal
+on:
+  workflow_run:
+    workflows: [Lint]
+    types: [completed]
+permissions:
+  contents: write
+jobs:
+  autofix:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch != 'main'
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 1
+      - name: Loop guard — skip if last commit was already an autofix
+        run: |
+          if git log -1 --pretty=%s | grep -q "\[vibe-autofix\]"; then echo "Last commit was already an autofix — stopping to avoid a loop."; exit 0; fi
+      - name: Run Vibe auto-fix
+        run: |
+          /home/runner/.local/bin/vibe --trust --auto-approve --max-turns 20 --output text -p "The repository in the working directory fails lint. Run actionlint (it lints .github/workflows) and shellcheck on all shell scripts (find . -name '*.sh' -not -path './.git/*'). Fix every issue they report with minimal, behavior-preserving edits. Re-run both tools and iterate until they are clean or you are certain a finding is a false positive (leave those with a comment). Do not commit or push anything."
+      - name: Commit and push fixes
+        env:
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          git config user.name "vibe-autofix[bot]"
+          git config user.email "runner@gh-runner"
+          git add -A
+          git diff --cached --quiet && { echo "No fixes produced — original failure stands."; exit 1; }
+          git commit -m "ci: auto-fix lint issues [vibe-autofix]"
+          git push
+      - name: Report
+        env:
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: echo "Auto-fix pushed to $HEAD_BRANCH — Lint will re-run automatically."
