@@ -1,0 +1,28 @@
+name: Lint
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: [self-hosted, linux]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Lint workflow files
+        run: actionlint
+      - name: Lint shell scripts
+        shell: bash
+        run: |
+          shopt -s globstar nullglob dotglob
+          files=(**/*.sh)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo 'No shell scripts found.'
+            exit 0
+          fi
+          shellcheck "${files[@]}"

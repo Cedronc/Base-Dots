@@ -40,6 +40,7 @@ build_host_list() {
 }
 
 # ─── Pick host with fzf ─────────────────────────────────
+# shellcheck disable=SC2016,SC2086  # preview body runs in a separate shell via fzf ($host/$DEFAULT_PORT stay unexpanded); $FZF_COLORS is intentionally word-split
 pick_host() {
   local selection
   selection=$(
@@ -70,7 +71,7 @@ pick_host() {
   ) || return 1
 
   # Return the host (second field)
-  awk -F'$'\t'' '{print $2}' <<< "$selection"
+  awk -F'\t' '{print $2}' <<< "$selection"
 }
 
 # ─── Main ─────────────────────────────────────────────────
@@ -78,14 +79,13 @@ main() {
   require fzf
 
   local selected_host
-  selected_host=$(pick_host)
-  echo "$selected_host\n"
-  
-  if [ $? -ne 0 ]; then
-    read -p "Enter hostname manually: " selected_host
+  if selected_host=$(pick_host); then
+    printf '%s\n' "$selected_host"
+  else
+    read -r -p "Enter hostname manually: " selected_host
   fi
 
-  read -p "Enter username (leave empty for none): " username
+  read -r -p "Enter username (leave empty for none): " username
 
   # Construct the nvim command
   if [ -z "$username" ]; then
