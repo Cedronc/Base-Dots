@@ -21,3 +21,5 @@ git clone https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm
 ```
 
 Then start tmux and press `prefix + I` to install the declared plugins.
+
+<!-- test marker: verifying paths-ignore skips heavy workflows on docs-only PRs -->
